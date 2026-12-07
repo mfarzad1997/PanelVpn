@@ -5,10 +5,15 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_super_admin
+from app.api.reseller import OrderResponse
 from app.core.exceptions import InsufficientWalletBalanceError, InvalidWalletAmountError
 from app.models.country import Country
+from app.models.customer import Customer
 from app.models.hosting_provider import HostingProvider
+from app.models.order import Order
 from app.models.plan import Plan, ServerGroup
+from app.models.server import Server
+from app.models.subscription import Subscription
 from app.models.user import User
 from app.models.wallet import Wallet
 from app.services.reseller_service import create_reseller as create_reseller_service
@@ -295,6 +300,29 @@ def set_reseller_plan_price_endpoint(
         "price": override.price,
         "is_active": override.is_active,
     }
+
+
+@router.get("/admin/orders")
+def list_orders(admin: User = Depends(require_super_admin), session: Session = Depends(get_db)) -> list[OrderResponse]:
+    orders = session.query(Order).order_by(Order.created_at.desc()).all()
+    return [
+        OrderResponse(
+            id=str(order.id),
+            reseller_id=str(order.reseller_id),
+            customer_id=str(order.customer_id),
+            plan_id=str(order.plan_id),
+            server_id=str(order.server_id),
+            purchase_price=order.purchase_price,
+            currency=order.currency,
+            quota=order.quota,
+            duration_days=order.duration_days,
+            status=order.status,
+            provider_reference=order.provider_reference,
+            idempotency_key=order.idempotency_key,
+            created_at=order.created_at.isoformat() if order.created_at else "",
+        )
+        for order in orders
+    ]
 
 
 class CountryResponse(BaseModel):

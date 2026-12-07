@@ -69,10 +69,41 @@ def debit_wallet(
     return transaction
 
 
+def refund_wallet(
+    session: Session,
+    wallet: Wallet,
+    amount: int,
+    actor_id,
+    reference: str,
+    description: str = "Purchase refund",
+) -> WalletTransaction:
+    if amount <= 0:
+        raise InvalidWalletAmountError("Wallet amount must be greater than zero")
+
+    new_balance = (wallet.balance or 0) + amount
+    wallet.balance = new_balance
+    wallet.updated_at = datetime.now(timezone.utc)
+
+    transaction = WalletTransaction(
+        wallet_id=wallet.id,
+        type="REFUND",
+        amount=amount,
+        balance_after=new_balance,
+        actor_id=actor_id,
+        reference=reference,
+        description=description,
+    )
+    session.add(transaction)
+    session.commit()
+    return transaction
+
+
 def list_transactions(session: Session, wallet_id) -> list[WalletTransaction]:
+    from uuid import UUID
+
     return (
         session.query(WalletTransaction)
-        .filter(WalletTransaction.wallet_id == wallet_id)
+        .filter(WalletTransaction.wallet_id == UUID(str(wallet_id)))
         .order_by(WalletTransaction.created_at.desc())
         .all()
     )
