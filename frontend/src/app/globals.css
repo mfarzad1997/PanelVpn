@@ -1,0 +1,15 @@
+:root {
+  --color-primary: #101d35;
+  --color-accent: #d9b66f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Vazirmatn", "Tahoma", sans-serif;
+  background-color: #f5f7fa;
+  color: var(--color-primary);
+}

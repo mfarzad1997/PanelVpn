@@ -1,0 +1,61 @@
+import os
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from argon2 import low_level
+from pydantic import BaseModel
+
+from app.core.config import settings
+
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
+_ARGON2_TYPE = low_level.Type.ID
+
+
+class TokenPayload(BaseModel):
+    sub: str
+    role: str
+    iat: int
+    exp: int
+
+
+def hash_password(plain_password: str) -> str:
+    secret = plain_password.encode("utf-8")
+    encoded = low_level.hash_secret(
+        secret,
+        os.urandom(16),
+        time_cost=3,
+        memory_cost=65536,
+        parallelism=1,
+        hash_len=32,
+        type=_ARGON2_TYPE,
+    )
+    return encoded.decode("ascii")
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    try:
+        low_level.verify_secret(hashed_password.encode("utf-8"), plain_password.encode("utf-8"), _ARGON2_TYPE)
+        return True
+    except Exception:
+        return False
+
+
+def create_access_token(subject: str, role: str) -> str:
+    now = datetime.now(timezone.utc)
+    issued_at = int(now.timestamp())
+    expires_at = int((now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)).timestamp())
+    payload = {"sub": subject, "role": role, "iat": issued_at, "exp": expires_at}
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
+
+
+def decode_access_token(token: str) -> TokenPayload | None:
+    try:
+        claims = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        return TokenPayload(
+            sub=str(claims["sub"]),
+            role=str(claims["role"]),
+            iat=int(claims["iat"]),
+            exp=int(claims["exp"]),
+        )
+    except Exception:
+        return None

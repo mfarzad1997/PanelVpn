@@ -1,0 +1,78 @@
+from datetime import datetime, timezone
+
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import InsufficientWalletBalanceError, InvalidWalletAmountError
+from app.models.wallet import Wallet
+from app.models.wallet_transaction import WalletTransaction
+
+
+def credit_wallet(
+    session: Session,
+    wallet: Wallet,
+    amount: int,
+    actor_id,
+    reference: str,
+    description: str = "Admin credit",
+) -> WalletTransaction:
+    if amount <= 0:
+        raise InvalidWalletAmountError("Wallet amount must be greater than zero")
+
+    new_balance = (wallet.balance or 0) + amount
+    wallet.balance = new_balance
+    wallet.updated_at = datetime.now(timezone.utc)
+
+    transaction = WalletTransaction(
+        wallet_id=wallet.id,
+        type="CREDIT",
+        amount=amount,
+        balance_after=new_balance,
+        actor_id=actor_id,
+        reference=reference,
+        description=description,
+    )
+    session.add(transaction)
+    session.commit()
+    return transaction
+
+
+def debit_wallet(
+    session: Session,
+    wallet: Wallet,
+    amount: int,
+    actor_id,
+    reference: str,
+    description: str = "Admin debit",
+) -> WalletTransaction:
+    if amount <= 0:
+        raise InvalidWalletAmountError("Wallet amount must be greater than zero")
+
+    current_balance = wallet.balance or 0
+    if current_balance < amount:
+        raise InsufficientWalletBalanceError("INSUFFICIENT_WALLET_BALANCE")
+
+    new_balance = current_balance - amount
+    wallet.balance = new_balance
+    wallet.updated_at = datetime.now(timezone.utc)
+
+    transaction = WalletTransaction(
+        wallet_id=wallet.id,
+        type="DEBIT",
+        amount=amount,
+        balance_after=new_balance,
+        actor_id=actor_id,
+        reference=reference,
+        description=description,
+    )
+    session.add(transaction)
+    session.commit()
+    return transaction
+
+
+def list_transactions(session: Session, wallet_id) -> list[WalletTransaction]:
+    return (
+        session.query(WalletTransaction)
+        .filter(WalletTransaction.wallet_id == wallet_id)
+        .order_by(WalletTransaction.created_at.desc())
+        .all()
+    )
