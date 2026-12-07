@@ -13,6 +13,7 @@ from app.models.user import User
 from app.models.wallet import Wallet
 from app.services.customer_service import create_customer, get_customer, list_customers, update_customer
 from app.services.order_service import create_reseller_order
+from app.services.server_service import is_server_eligible, list_servers
 from app.services.wallet_service import list_transactions
 
 router = APIRouter()
@@ -240,3 +241,26 @@ def reseller_get_subscription(subscription_id: str, user: User = Depends(get_cur
         "starts_at": subscription.starts_at.isoformat() if subscription.starts_at else "",
         "expires_at": subscription.expires_at.isoformat() if subscription.expires_at else "",
     }
+
+
+@router.get("/reseller/servers")
+def list_reseller_servers(user: User = Depends(get_current_user), session: Session = Depends(get_db)) -> list[dict]:
+    _require_reseller(user)
+    servers = list_servers(session)
+    eligible = [server for server in servers if is_server_eligible(server)]
+    return [
+        {
+            "id": str(server.id),
+            "name": server.name,
+            "country_id": str(server.country_id),
+            "hosting_provider_id": str(server.hosting_provider_id),
+            "hostname": server.hostname,
+            "public_ip": server.public_ip,
+            "status": server.status,
+            "capacity": server.capacity,
+            "current_allocation": server.current_allocation,
+            "health_status": server.health_status,
+            "maintenance": server.maintenance,
+        }
+        for server in eligible
+    ]

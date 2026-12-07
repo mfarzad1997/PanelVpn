@@ -12,6 +12,7 @@ from app.models.customer import Customer
 from app.models.hosting_provider import HostingProvider
 from app.models.order import Order
 from app.models.plan import Plan, ServerGroup
+from app.models.reseller_profile import ResellerProfile
 from app.models.server import Server
 from app.models.subscription import Subscription
 from app.models.user import User
@@ -303,26 +304,36 @@ def set_reseller_plan_price_endpoint(
 
 
 @router.get("/admin/orders")
-def list_orders(admin: User = Depends(require_super_admin), session: Session = Depends(get_db)) -> list[OrderResponse]:
+def list_orders(admin: User = Depends(require_super_admin), session: Session = Depends(get_db)) -> list[dict]:
     orders = session.query(Order).order_by(Order.created_at.desc()).all()
-    return [
-        OrderResponse(
-            id=str(order.id),
-            reseller_id=str(order.reseller_id),
-            customer_id=str(order.customer_id),
-            plan_id=str(order.plan_id),
-            server_id=str(order.server_id),
-            purchase_price=order.purchase_price,
-            currency=order.currency,
-            quota=order.quota,
-            duration_days=order.duration_days,
-            status=order.status,
-            provider_reference=order.provider_reference,
-            idempotency_key=order.idempotency_key,
-            created_at=order.created_at.isoformat() if order.created_at else "",
+    result = []
+    for order in orders:
+        reseller = session.get(ResellerProfile, order.reseller_id)
+        customer = session.get(Customer, order.customer_id)
+        plan = session.get(Plan, order.plan_id)
+        server = session.get(Server, order.server_id)
+        result.append(
+            {
+                "id": str(order.id),
+                "reseller_id": str(order.reseller_id),
+                "customer_id": str(order.customer_id),
+                "plan_id": str(order.plan_id),
+                "server_id": str(order.server_id),
+                "purchase_price": order.purchase_price,
+                "currency": order.currency,
+                "quota": order.quota,
+                "duration_days": order.duration_days,
+                "status": order.status,
+                "provider_reference": order.provider_reference,
+                "idempotency_key": order.idempotency_key,
+                "created_at": order.created_at.isoformat() if order.created_at else "",
+                "reseller_company": reseller.company_name if reseller else None,
+                "customer_name": customer.name if customer else None,
+                "plan_name": plan.name if plan else None,
+                "server_name": server.name if server else None,
+            }
         )
-        for order in orders
-    ]
+    return result
 
 
 class CountryResponse(BaseModel):
@@ -498,3 +509,24 @@ def create_server_group_endpoint(
     session.commit()
     session.refresh(group)
     return {"id": str(group.id), "name": group.name, "country": group.country}
+
+
+@router.get("/admin/resellers")
+def list_resellers(admin: User = Depends(require_super_admin), session: Session = Depends(get_db)) -> list[dict]:
+    profiles = session.query(ResellerProfile).order_by(ResellerProfile.created_at.desc()).all()
+    wallets = {wallet.reseller_id: wallet for wallet in session.query(Wallet).all()}
+    result = []
+    for profile in profiles:
+        wallet = wallets.get(profile.id)
+        user = session.get(User, profile.user_id)
+        result.append(
+            {
+                "reseller_id": str(profile.id),
+                "user_id": str(profile.user_id),
+                "company_name": profile.company_name,
+                "email": user.email if user else None,
+                "balance": (wallet.balance or 0) if wallet else 0,
+                "status": user.role if user else None,
+            }
+        )
+    return result
