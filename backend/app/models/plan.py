@@ -13,6 +13,31 @@ plan_server_groups = Table(
     Column("server_group_id", Uuid(as_uuid=True), ForeignKey("server_groups.id"), primary_key=True),
 )
 
+server_group_members = Table(
+    "server_group_members",
+    Base.metadata,
+    Column("server_group_id", Uuid(as_uuid=True), ForeignKey("server_groups.id"), primary_key=True),
+    Column("server_id", Uuid(as_uuid=True), ForeignKey("servers.id"), primary_key=True),
+)
+
+
+class ServerGroup(Base):
+    __tablename__ = "server_groups"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    country: Mapped[str] = mapped_column(String(64), nullable=False, default="Unknown")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    plans: Mapped[list["Plan"]] = relationship("Plan", secondary=plan_server_groups, back_populates="server_groups")
+    servers: Mapped[list["Server"]] = relationship("Server", secondary=server_group_members, back_populates="groups")
+
 
 class Plan(Base):
     __tablename__ = "plans"
@@ -33,21 +58,4 @@ class Plan(Base):
         nullable=False,
     )
 
-    server_groups: Mapped[list["ServerGroup"]] = relationship("ServerGroup", secondary="plan_server_groups", back_populates="plans")
-
-
-class ServerGroup(Base):
-    __tablename__ = "server_groups"
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name: Mapped[str] = mapped_column(String(128), nullable=False)
-    country: Mapped[str] = mapped_column(String(64), nullable=False, default="Unknown")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        onupdate=lambda: datetime.now(timezone.utc),
-        nullable=False,
-    )
-
-    plans: Mapped[list[Plan]] = relationship("Plan", secondary="plan_server_groups", back_populates="server_groups")
+    server_groups: Mapped[list["ServerGroup"]] = relationship("ServerGroup", secondary=plan_server_groups, back_populates="plans")

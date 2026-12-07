@@ -6,13 +6,18 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_super_admin
 from app.core.exceptions import InsufficientWalletBalanceError, InvalidWalletAmountError
+from app.models.country import Country
+from app.models.hosting_provider import HostingProvider
+from app.models.plan import Plan, ServerGroup
 from app.models.user import User
 from app.models.wallet import Wallet
 from app.services.reseller_service import create_reseller as create_reseller_service
 from app.services.wallet_service import credit_wallet, debit_wallet, list_transactions
 from app.services.plan_service import create_plan, list_plans, update_plan
 from app.services.pricing_service import resolve_effective_price, set_reseller_plan_price
-from app.models.plan import Plan
+from app.services.country_service import create_country, list_countries
+from app.services.hosting_provider_service import create_provider, list_providers
+from app.services.server_service import create_server, list_servers, update_server
 
 router = APIRouter()
 
@@ -290,3 +295,178 @@ def set_reseller_plan_price_endpoint(
         "price": override.price,
         "is_active": override.is_active,
     }
+
+
+class CountryResponse(BaseModel):
+    id: str
+    name: str
+    code: str
+
+
+@router.post("/admin/countries", response_model= CountryResponse)
+def create_country_endpoint(
+    request: dict,
+    admin: User = Depends(require_super_admin),
+    session: Session = Depends(get_db),
+) -> CountryResponse:
+    country = create_country(session=session, name=request.get("name", ""), code=request.get("code", ""))
+    return CountryResponse(id=str(country.id), name=country.name, code=country.code)
+
+
+@router.get("/admin/countries")
+def list_country_endpoints(admin: User = Depends(require_super_admin), session: Session = Depends(get_db)) -> list[CountryResponse]:
+    countries = list_countries(session)
+    return [CountryResponse(id=str(country.id), name=country.name, code=country.code) for country in countries]
+
+
+class HostingProviderResponse(BaseModel):
+    id: str
+    name: str
+    description: str
+
+
+@router.post("/admin/providers", response_model= HostingProviderResponse)
+def create_provider_endpoint(
+    request: dict,
+    admin: User = Depends(require_super_admin),
+    session: Session = Depends(get_db),
+) -> HostingProviderResponse:
+    provider = create_provider(session=session, name=request.get("name", ""), description=request.get("description", ""))
+    return HostingProviderResponse(id=str(provider.id), name=provider.name, description=provider.description)
+
+
+@router.get("/admin/providers")
+def list_provider_endpoints(admin: User = Depends(require_super_admin), session: Session = Depends(get_db)) -> list[HostingProviderResponse]:
+    providers = list_providers(session)
+    return [HostingProviderResponse(id=str(provider.id), name=provider.name, description=provider.description) for provider in providers]
+
+
+class ServerCreateRequest(BaseModel):
+    name: str
+    country_id: str
+    hosting_provider_id: str
+    hostname: str
+    public_ip: str | None = None
+    status: str = "ACTIVE"
+    capacity: int = 0
+    current_allocation: int = 0
+    health_status: str = "HEALTHY"
+    maintenance: bool = False
+
+
+class ServerResponse(BaseModel):
+    id: str
+    name: str
+    country_id: str
+    hosting_provider_id: str
+    hostname: str
+    public_ip: str | None
+    status: str
+    capacity: int
+    current_allocation: int
+    health_status: str
+    maintenance: bool
+
+
+@router.post("/admin/servers", response_model= ServerResponse)
+def create_server_endpoint(
+    request: ServerCreateRequest,
+    admin: User = Depends(require_super_admin),
+    session: Session = Depends(get_db),
+) -> ServerResponse:
+    server = create_server(
+        session=session,
+        name=request.name,
+        country_id=UUID(request.country_id),
+        hosting_provider_id=UUID(request.hosting_provider_id),
+        hostname=request.hostname,
+        public_ip=request.public_ip,
+        status=request.status,
+        capacity=request.capacity,
+        current_allocation=request.current_allocation,
+        health_status=request.health_status,
+        maintenance=request.maintenance,
+    )
+    return ServerResponse(
+        id=str(server.id),
+        name=server.name,
+        country_id=str(server.country_id),
+        hosting_provider_id=str(server.hosting_provider_id),
+        hostname=server.hostname,
+        public_ip=server.public_ip,
+        status=server.status,
+        capacity=server.capacity,
+        current_allocation=server.current_allocation,
+        health_status=server.health_status,
+        maintenance=server.maintenance,
+    )
+
+
+@router.get("/admin/servers")
+def list_server_endpoints(admin: User = Depends(require_super_admin), session: Session = Depends(get_db)) -> list[ServerResponse]:
+    servers = list_servers(session)
+    return [
+        ServerResponse(
+            id=str(server.id),
+            name=server.name,
+            country_id=str(server.country_id),
+            hosting_provider_id=str(server.hosting_provider_id),
+            hostname=server.hostname,
+            public_ip=server.public_ip,
+            status=server.status,
+            capacity=server.capacity,
+            current_allocation=server.current_allocation,
+            health_status=server.health_status,
+            maintenance=server.maintenance,
+        )
+        for server in servers
+    ]
+
+
+class ServerUpdateRequest(BaseModel):
+    status: str | None = None
+    health_status: str | None = None
+    maintenance: bool | None = None
+    capacity: int | None = None
+    current_allocation: int | None = None
+
+
+@router.patch("/admin/servers/{server_id}", response_model= ServerResponse)
+def update_server_endpoint(
+    server_id: str,
+    request: ServerUpdateRequest,
+    admin: User = Depends(require_super_admin),
+    session: Session = Depends(get_db),
+) -> ServerResponse:
+    server = update_server(session=session, server_id=server_id, updates=request.model_dump(exclude_none=True))
+    return ServerResponse(
+        id=str(server.id),
+        name=server.name,
+        country_id=str(server.country_id),
+        hosting_provider_id=str(server.hosting_provider_id),
+        hostname=server.hostname,
+        public_ip=server.public_ip,
+        status=server.status,
+        capacity=server.capacity,
+        current_allocation=server.current_allocation,
+        health_status=server.health_status,
+        maintenance=server.maintenance,
+    )
+
+
+class ServerGroupCreateRequest(BaseModel):
+    name: str
+    country: str = "Unknown"
+
+
+@router.post("/admin/server-groups")
+def create_server_group_endpoint(
+    request: ServerGroupCreateRequest,
+    admin: User = Depends(require_super_admin),
+    session: Session = Depends(get_db),
+) -> dict:
+    group = ServerGroup(name=request.name, country=request.country)
+    session.add(group)
+    session.commit()
+    session.refresh(group)
+    return {"id": str(group.id), "name": group.name, "country": group.country}
