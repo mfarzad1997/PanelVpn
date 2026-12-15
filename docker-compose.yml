@@ -14,12 +14,14 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Run Alembic migrations and seed the initial admin account before starting the API.
+    command: sh -c "alembic upgrade head && python scripts/seed_admin.py && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 20s
+      retries: 8
+      start_period: 30s
 
   frontend:
     build: ./frontend
@@ -29,11 +31,12 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    # Next.js serves its app root on port 3000.
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/api/health"]
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/"]
       interval: 15s
       timeout: 5s
-      retries: 5
+      retries: 8
       start_period: 40s
 
   postgres:
