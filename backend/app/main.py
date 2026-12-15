@@ -1,3 +1,15 @@
+"""PanelVpn FastAPI application.
+
+Creates the FastAPI app instance and registers all API routers under the
+``/api/v1`` prefix:
+
+- ``health``        — backend health check
+- ``auth``          — login / logout / me
+- ``admin``         — super admin operations (resellers, wallet, plans, servers, …)
+- ``plans``         — public plan list for authenticated users
+- ``reseller``      — reseller operations (wallet, customers, orders, subscriptions)
+"""
+
 from fastapi import FastAPI
 
 from app.api.admin import router as admin_router

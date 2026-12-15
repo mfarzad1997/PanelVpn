@@ -1,3 +1,6 @@
+/**
+ * Status badge mapping English status codes to Persian labels with color.
+ */
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { cls: string; label: string }> = {
     ACTIVE: { cls: "badge-success", label: "فعال" },

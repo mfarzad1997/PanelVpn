@@ -6,6 +6,9 @@ import { apiGet } from "../../lib/api";
 import { GlassCard } from "../../components/GlassCard";
 import { StatCard } from "../../components/StatCard";
 
+/**
+ * Reseller dashboard: wallet balance + 7-day spending bar chart.
+ */
 interface OrderItem {
   id: string;
   status: string;

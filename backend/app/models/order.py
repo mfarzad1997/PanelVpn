@@ -8,6 +8,12 @@ from app.db.base import Base
 
 
 class Order(Base):
+    """Purchase order placed by a reseller for a customer.
+
+    Stores a snapshot of price/currency/quota/duration at checkout.
+    ``idempotency_key`` prevents duplicate orders on retry.
+    """
+
     __tablename__ = "orders"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

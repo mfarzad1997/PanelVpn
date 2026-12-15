@@ -1,3 +1,9 @@
+"""Application settings loaded from environment variables.
+
+All configuration values are read from ``.env`` (or environment variables) via
+``pydantic-settings``. Defaults are safe for local development only.
+"""
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 

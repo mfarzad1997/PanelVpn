@@ -1,3 +1,5 @@
+"""Plan management: create / list / get / update."""
+
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -16,6 +18,7 @@ def create_plan(
     fallback_pricing_enabled: bool = True,
     is_active: bool = True,
 ) -> Plan:
+    """Create a new subscription plan."""
     plan = Plan(
         name=name,
         description=description,
@@ -32,14 +35,17 @@ def create_plan(
 
 
 def list_plans(session: Session) -> list[Plan]:
+    """List all plans ordered by name."""
     return session.query(Plan).order_by(Plan.name.asc()).all()
 
 
 def get_plan(session: Session, plan_id) -> Plan | None:
+    """Get a plan by id."""
     return session.get(Plan, UUID(str(plan_id)))
 
 
 def update_plan(session: Session, plan_id, updates: dict) -> Plan:
+    """Update mutable plan fields."""
     plan = get_plan(session, plan_id)
     if plan is None:
         raise ValueError("Plan not found")

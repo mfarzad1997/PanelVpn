@@ -8,6 +8,8 @@ from app.db.base import Base
 
 
 class Subscription(Base):
+    """Active subscription created from a completed order (1:1 with Order)."""
+
     __tablename__ = "subscriptions"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

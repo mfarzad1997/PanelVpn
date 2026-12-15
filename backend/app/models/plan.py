@@ -22,6 +22,8 @@ server_group_members = Table(
 
 
 class ServerGroup(Base):
+    """Group of servers (e.g. Germany, Finland). Plans can be assigned to groups."""
+
     __tablename__ = "server_groups"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -40,6 +42,8 @@ class ServerGroup(Base):
 
 
 class Plan(Base):
+    """Subscription product: quota, duration, default price, active flag."""
+
     __tablename__ = "plans"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

@@ -8,6 +8,8 @@ from app.db.base import Base
 
 
 class ResellerPlanPrice(Base):
+    """Reseller-specific price override for a plan (unique per reseller+plan)."""
+
     __tablename__ = "reseller_plan_prices"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

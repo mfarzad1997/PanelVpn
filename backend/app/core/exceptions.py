@@ -1,3 +1,6 @@
+"""Expected business-rule errors raised by wallet/order services."""
+
+
 class PanelVpnError(Exception):
     """Base error for expected business rule violations."""
 

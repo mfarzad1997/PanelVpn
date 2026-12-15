@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+/**
+ * Admin shell layout: fixed sidebar (rtl) + main content area.
+ */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">

@@ -1,3 +1,9 @@
+"""Admin API endpoints (SUPER_ADMIN only).
+
+Covers resellers, wallet credit/debit/transactions, plans, reseller-specific
+pricing, orders, countries, hosting providers, servers, server groups.
+"""
+
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -24,6 +30,7 @@ from app.services.pricing_service import resolve_effective_price, set_reseller_p
 from app.services.country_service import create_country, list_countries
 from app.services.hosting_provider_service import create_provider, list_providers
 from app.services.server_service import create_server, list_servers, update_server
+from app.services.audit_service import list_audit_logs
 
 router = APIRouter()
 
@@ -530,3 +537,33 @@ def list_resellers(admin: User = Depends(require_super_admin), session: Session 
             }
         )
     return result
+
+
+class AuditLogResponse(BaseModel):
+    id: str
+    actor_id: str | None
+    action: str
+    target_entity: str
+    target_id: str | None
+    safe_metadata: str | None
+    correlation_id: str | None
+    created_at: str
+
+
+@router.get("/admin/audit-logs", summary="List audit logs")
+def list_admin_audit_logs(admin: User = Depends(require_super_admin), session: Session = Depends(get_db)) -> list[AuditLogResponse]:
+    """List recent immutable audit log entries (super admin only)."""
+    logs = list_audit_logs(session)
+    return [
+        AuditLogResponse(
+            id=str(log.id),
+            actor_id=str(log.actor_id) if log.actor_id else None,
+            action=log.action,
+            target_entity=log.target_entity,
+            target_id=log.target_id,
+            safe_metadata=log.safe_metadata,
+            correlation_id=log.correlation_id,
+            created_at=log.created_at.isoformat() if log.created_at else "",
+        )
+        for log in logs
+    ]

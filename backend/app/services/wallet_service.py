@@ -1,3 +1,9 @@
+"""Wallet ledger operations (credit / debit / refund / list transactions).
+
+All operations are atomic, append-only, and use integer minor units (IRR/toman).
+Balance is a cache; ``wallet_transactions`` is the immutable source of truth.
+"""
+
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
@@ -15,6 +21,7 @@ def credit_wallet(
     reference: str,
     description: str = "Admin credit",
 ) -> WalletTransaction:
+    """Credit ``amount`` to ``wallet`` and append a CREDIT ledger entry."""
     if amount <= 0:
         raise InvalidWalletAmountError("Wallet amount must be greater than zero")
 
@@ -44,6 +51,10 @@ def debit_wallet(
     reference: str,
     description: str = "Admin debit",
 ) -> WalletTransaction:
+    """Debit ``amount`` from ``wallet`` and append a DEBIT ledger entry.
+
+    Raises ``InsufficientWalletBalanceError`` if balance is insufficient.
+    """
     if amount <= 0:
         raise InvalidWalletAmountError("Wallet amount must be greater than zero")
 
@@ -77,6 +88,7 @@ def refund_wallet(
     reference: str,
     description: str = "Purchase refund",
 ) -> WalletTransaction:
+    """Refund ``amount`` to ``wallet`` and append a REFUND ledger entry."""
     if amount <= 0:
         raise InvalidWalletAmountError("Wallet amount must be greater than zero")
 
@@ -99,6 +111,7 @@ def refund_wallet(
 
 
 def list_transactions(session: Session, wallet_id) -> list[WalletTransaction]:
+    """Return all wallet transactions for ``wallet_id``, newest first."""
     from uuid import UUID
 
     return (

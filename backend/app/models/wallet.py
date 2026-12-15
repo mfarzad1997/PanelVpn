@@ -1,13 +1,18 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Uuid, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
 
 class Wallet(Base):
+    """Reseller wallet. ``balance`` is a cached integer (minor units, IRR/toman).
+
+    The immutable source of truth is ``wallet_transactions``; balance is only a cache.
+    """
+
     __tablename__ = "wallets"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

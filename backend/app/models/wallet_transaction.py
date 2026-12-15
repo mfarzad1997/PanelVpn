@@ -8,6 +8,11 @@ from app.db.base import Base
 
 
 class WalletTransaction(Base):
+    """Immutable wallet ledger entry (CREDIT / DEBIT / REFUND).
+
+    Never deleted or overwritten; corrections use compensating transactions.
+    """
+
     __tablename__ = "wallet_transactions"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

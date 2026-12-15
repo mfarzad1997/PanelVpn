@@ -1,3 +1,8 @@
+"""Public plans endpoint for authenticated users.
+
+Returns active plans with resolved effective price for the caller.
+"""
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session

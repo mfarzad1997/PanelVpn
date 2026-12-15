@@ -1,3 +1,8 @@
+"""Reseller API endpoints (RESELLER only).
+
+Covers wallet, transactions, customers, orders, subscriptions, servers.
+"""
+
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status

@@ -8,6 +8,8 @@ from app.db.base import Base
 
 
 class ResellerProfile(Base):
+    """Reseller profile linked 1:1 to a ``User``. Each reseller has one wallet."""
+
     __tablename__ = "reseller_profiles"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

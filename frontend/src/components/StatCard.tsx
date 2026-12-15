@@ -1,3 +1,6 @@
+/**
+ * Stat card: icon + label + big value. Used for dashboard metrics.
+ */
 export function StatCard({ label, value, icon }: { label: string; value: string | number; icon?: string }) {
   return (
     <div className="glass-card stat-card">

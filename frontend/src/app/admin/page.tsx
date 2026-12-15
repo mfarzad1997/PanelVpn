@@ -6,6 +6,9 @@ import { apiGet } from "../../lib/api";
 import { GlassCard } from "../../components/GlassCard";
 import { StatCard } from "../../components/StatCard";
 
+/**
+ * Admin dashboard: stats cards + 7-day orders bar chart.
+ */
 interface OrderItem {
   id: string;
   status: string;

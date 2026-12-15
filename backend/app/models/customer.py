@@ -8,6 +8,8 @@ from app.db.base import Base
 
 
 class Customer(Base):
+    """Customer record owned by a reseller."""
+
     __tablename__ = "customers"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

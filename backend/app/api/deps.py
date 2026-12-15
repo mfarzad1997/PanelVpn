@@ -1,3 +1,10 @@
+"""FastAPI dependencies: DB session, current user, super-admin requirement.
+
+``get_db`` yields a SQLAlchemy session; ``get_current_user`` validates the
+Bearer JWT and returns the authenticated User; ``require_super_admin``
+restricts access to SUPER_ADMIN role.
+"""
+
 from collections.abc import Iterator
 from uuid import UUID
 

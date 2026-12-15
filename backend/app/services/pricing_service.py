@@ -1,3 +1,11 @@
+"""Reseller-specific pricing resolution and overrides.
+
+Price precedence:
+  1. Active reseller-plan override (RESELLER source)
+  2. Plan default price when fallback enabled (BASE source)
+  3. Disabled otherwise
+"""
+
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -7,6 +15,7 @@ from app.models.reseller_plan_price import ResellerPlanPrice
 
 
 def get_reseller_plan_price(session: Session, reseller_id, plan_id) -> ResellerPlanPrice | None:
+    """Return the reseller-specific price override for ``plan_id``, if any."""
     return (
         session.query(ResellerPlanPrice)
         .filter(
@@ -18,6 +27,7 @@ def get_reseller_plan_price(session: Session, reseller_id, plan_id) -> ResellerP
 
 
 def set_reseller_plan_price(session: Session, reseller_id, plan_id, price: int, is_active: bool = True) -> ResellerPlanPrice:
+    """Create or update a reseller-specific price override for a plan."""
     override = get_reseller_plan_price(session, reseller_id, plan_id)
     if override is None:
         override = ResellerPlanPrice(reseller_id=reseller_id, plan_id=plan_id, price=price, is_active=is_active)
@@ -31,6 +41,11 @@ def set_reseller_plan_price(session: Session, reseller_id, plan_id, price: int, 
 
 
 def resolve_effective_price(session: Session, reseller_id, plan_id) -> dict:
+    """Resolve the effective purchase price for a reseller + plan.
+
+    Returns a dict with keys: plan_found, plan_active, enabled, price, source.
+    Never trusts frontend-calculated prices.
+    """
     plan = session.get(Plan, UUID(str(plan_id)))
     if plan is None:
         return {"plan_found": False, "plan_active": False, "enabled": False, "price": None, "source": None}

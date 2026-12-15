@@ -22,6 +22,7 @@ import app.models.subscription  # noqa: F401
 import app.models.user  # noqa: F401
 import app.models.wallet  # noqa: F401
 import app.models.wallet_transaction  # noqa: F401
+import app.models.audit_log  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

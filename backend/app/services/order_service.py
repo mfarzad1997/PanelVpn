@@ -1,3 +1,9 @@
+"""Reseller order flow: idempotency, wallet reservation/deduction, FakeProvider provisioning, refund.
+
+Never trusts prices from the frontend; the applicable reseller price is always
+calculated server-side via ``resolve_effective_price``.
+"""
+
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -31,6 +37,17 @@ def create_reseller_order(
     quota: int | None = None,
     duration_days: int | None = None,
 ) -> Order:
+    """Create and provision a reseller order.
+
+    Steps:
+      1. Return existing order if ``idempotency_key`` already used.
+      2. Validate plan/server/customer/wallet exist.
+      3. Resolve effective reseller price (never trust frontend price).
+      4. Check wallet balance; reject if insufficient.
+      5. Create PENDING order, debit wallet atomically.
+      6. Call provider; on success mark COMPLETED + create Subscription.
+      7. On provider failure, refund wallet and mark FAILED.
+    """
     existing = session.query(Order).filter(Order.idempotency_key == idempotency_key).first()
     if existing is not None:
         return existing

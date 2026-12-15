@@ -9,6 +9,11 @@ from app.models.plan import ServerGroup, server_group_members
 
 
 class Server(Base):
+    """VPN server with capacity, allocation, health and maintenance status.
+
+    Credentials/private keys are NEVER stored here or exposed to resellers.
+    """
+
     __tablename__ = "servers"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+/**
+ * Reseller shell layout: fixed sidebar (rtl) + main content area.
+ */
 export default function ResellerLayout({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">

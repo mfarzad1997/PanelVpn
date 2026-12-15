@@ -1,3 +1,8 @@
+"""Server management: create / list / get / update / eligibility checks.
+
+Only ACTIVE, non-maintenance, HEALTHY servers with free capacity are eligible.
+"""
+
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -19,6 +24,7 @@ def create_server(
     health_status: str = "HEALTHY",
     maintenance: bool = False,
 ) -> Server:
+    """Create a new server record."""
     server = Server(
         name=name,
         country_id=country_id,
@@ -38,14 +44,17 @@ def create_server(
 
 
 def list_servers(session: Session) -> list[Server]:
+    """List all servers ordered by name."""
     return session.query(Server).order_by(Server.name.asc()).all()
 
 
 def get_server(session: Session, server_id) -> Server | None:
+    """Get a server by id."""
     return session.get(Server, UUID(str(server_id)))
 
 
 def update_server(session: Session, server_id, updates: dict) -> Server:
+    """Update mutable server fields (status, capacity, health, maintenance, …)."""
     server = get_server(session, server_id)
     if server is None:
         raise ValueError("Server not found")
@@ -59,6 +68,7 @@ def update_server(session: Session, server_id, updates: dict) -> Server:
 
 
 def is_server_eligible(server: Server) -> bool:
+    """Return True if the server can receive new subscriptions."""
     return (
         server.status == "ACTIVE"
         and not server.maintenance
