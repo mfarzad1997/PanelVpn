@@ -75,7 +75,11 @@ def _require_reseller(user: User) -> None:
 def reseller_wallet(user: User = Depends(get_current_user), session: Session = Depends(get_db)) -> WalletResponse:
     _require_reseller(user)
     profile_id = user.reseller_profile.id if user.reseller_profile else None
-    wallet = session.get(Wallet, profile_id) if profile_id is not None else None
+    wallet = (
+        session.query(Wallet).filter(Wallet.reseller_id == profile_id).one_or_none()
+        if profile_id is not None
+        else None
+    )
     if wallet is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
     return WalletResponse(balance=wallet.balance or 0)
@@ -85,7 +89,14 @@ def reseller_wallet(user: User = Depends(get_current_user), session: Session = D
 def reseller_wallet_transactions(user: User = Depends(get_current_user), session: Session = Depends(get_db)) -> list[dict]:
     _require_reseller(user)
     profile_id = user.reseller_profile.id if user.reseller_profile else None
-    transactions = list_transactions(session, profile_id)
+    wallet = (
+        session.query(Wallet).filter(Wallet.reseller_id == profile_id).one_or_none()
+        if profile_id is not None
+        else None
+    )
+    if wallet is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
+    transactions = list_transactions(session, wallet.id)
     return [
         {
             "id": str(transaction.id),
@@ -164,7 +175,7 @@ def reseller_create_order(request: OrderCreateRequest, user: User = Depends(get_
             idempotency_key=request.idempotency_key,
             actor_id=user.id,
         )
-    except InsufficientWalletBalanceError as exc:
+    except (InsufficientWalletBalanceError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     return OrderResponse(

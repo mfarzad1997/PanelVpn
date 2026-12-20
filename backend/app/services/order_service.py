@@ -20,6 +20,7 @@ from app.providers.fake_provider import FakeProvider
 from app.providers.provider import Provider
 from app.services.pricing_service import resolve_effective_price
 from app.services.wallet_service import debit_wallet, refund_wallet
+from app.services.server_service import is_server_eligible
 
 
 default_provider: Provider = FakeProvider()
@@ -59,6 +60,10 @@ def create_reseller_order(
 
     if plan is None or server is None or customer is None or wallet is None:
         raise ValueError("Order references an invalid entity")
+    if customer.reseller_id != UUID(str(reseller_id)):
+        raise ValueError("Customer does not belong to reseller")
+    if not is_server_eligible(server):
+        raise ValueError("Server is not eligible for new subscriptions")
 
     effective = resolve_effective_price(session=session, reseller_id=reseller_id, plan_id=plan_id)
     if not effective.get("enabled"):
