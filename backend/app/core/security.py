@@ -6,6 +6,7 @@
 """
 
 import os
+from uuid import uuid4
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -25,6 +26,14 @@ class TokenPayload(BaseModel):
     role: str
     iat: int
     exp: int
+    jti: str
+
+
+_revoked_tokens: set[str] = set()
+
+
+def revoke_token(jti: str) -> None:
+    _revoked_tokens.add(jti)
 
 
 def hash_password(plain_password: str) -> str:
@@ -56,7 +65,7 @@ def create_access_token(subject: str, role: str) -> str:
     now = datetime.now(timezone.utc)
     issued_at = int(now.timestamp())
     expires_at = int((now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)).timestamp())
-    payload = {"sub": subject, "role": role, "iat": issued_at, "exp": expires_at}
+    payload = {"sub": subject, "role": role, "iat": issued_at, "exp": expires_at, "jti": str(uuid4())}
     return jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
 
 
@@ -64,11 +73,14 @@ def decode_access_token(token: str) -> TokenPayload | None:
     """Decode and validate a JWT access token. Returns ``None`` if invalid/expired."""
     try:
         claims = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        if claims.get("jti") in _revoked_tokens:
+            return None
         return TokenPayload(
             sub=str(claims["sub"]),
             role=str(claims["role"]),
             iat=int(claims["iat"]),
             exp=int(claims["exp"]),
+            jti=str(claims["jti"]),
         )
     except Exception:
         return None

@@ -60,6 +60,14 @@ def test_me_without_token_returns_401(client: TestClient) -> None:
     assert response.status_code == 401
 
 
+def test_logout_revokes_access_token(client: TestClient) -> None:
+    _create_user(email="logout@test.local", password="AdminPass123!", role="SUPER_ADMIN")
+    token = client.post("/api/v1/auth/login", json={"email": "logout@test.local", "password": "AdminPass123!"}).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.post("/api/v1/auth/logout", headers=headers).status_code == 200
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+
+
 def test_admin_endpoint_allows_super_admin(client: TestClient) -> None:
     _create_user(email="admin@test.local", password="AdminPass123!", role="SUPER_ADMIN")
 
