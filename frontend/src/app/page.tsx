@@ -1,8 +1,14 @@
+"use client";
+
+import { useEffect } from "react";
+import { getRole, getToken } from "../lib/api";
+
 export default function Home() {
-  return (
-    <main style={{ fontFamily: "Tahoma, sans-serif", padding: "2rem" }}>
-      <h1>PanelVpn</h1>
-      <p>Local MVP — VPN subscription management platform</p>
-    </main>
-  );
+  useEffect(() => {
+    const role = getRole();
+    const target = getToken() && role === "SUPER_ADMIN" ? "/admin" : getToken() && role === "RESELLER" ? "/reseller" : "/admin/login";
+    window.location.replace(target);
+  }, []);
+
+  return <main className="center" style={{ minHeight: "100vh" }}>در حال انتقال به صفحه ورود...</main>;
 }
