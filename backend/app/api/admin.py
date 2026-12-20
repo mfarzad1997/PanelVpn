@@ -31,6 +31,7 @@ from app.services.country_service import create_country, list_countries
 from app.services.hosting_provider_service import create_provider, list_providers
 from app.services.server_service import create_server, list_servers, update_server
 from app.services.audit_service import list_audit_logs
+from app.services.audit_service import log_action
 
 router = APIRouter()
 
@@ -99,7 +100,7 @@ def credit_wallet_endpoint(
     admin: User = Depends(require_super_admin),
     session: Session = Depends(get_db),
 ) -> WalletResponse:
-    wallet = session.get(Wallet, UUID(reseller_id))
+    wallet = session.query(Wallet).filter(Wallet.reseller_id == UUID(reseller_id)).one_or_none()
     if wallet is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
 
@@ -117,6 +118,8 @@ def credit_wallet_endpoint(
     except InsufficientWalletBalanceError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
+    log_action(session, action="WALLET_CREDIT", target_entity="wallet", target_id=str(wallet.reseller_id), actor_id=admin.id, metadata=f"amount={transaction.amount}")
+
     return WalletResponse(id=str(wallet.id), reseller_id=str(wallet.reseller_id), balance=wallet.balance)
 
 
@@ -127,7 +130,7 @@ def debit_wallet_endpoint(
     admin: User = Depends(require_super_admin),
     session: Session = Depends(get_db),
 ) -> WalletResponse:
-    wallet = session.get(Wallet, UUID(reseller_id))
+    wallet = session.query(Wallet).filter(Wallet.reseller_id == UUID(reseller_id)).one_or_none()
     if wallet is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
 
@@ -145,6 +148,8 @@ def debit_wallet_endpoint(
     except InsufficientWalletBalanceError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
+    log_action(session, action="WALLET_DEBIT", target_entity="wallet", target_id=str(wallet.reseller_id), actor_id=admin.id, metadata=f"amount={transaction.amount}")
+
     return WalletResponse(id=str(wallet.id), reseller_id=str(wallet.reseller_id), balance=wallet.balance)
 
 
@@ -154,7 +159,7 @@ def list_wallet_transactions(
     admin: User = Depends(require_super_admin),
     session: Session = Depends(get_db),
 ) -> list[WalletTransactionResponse]:
-    wallet = session.get(Wallet, UUID(reseller_id))
+    wallet = session.query(Wallet).filter(Wallet.reseller_id == UUID(reseller_id)).one_or_none()
     if wallet is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wallet not found")
 
