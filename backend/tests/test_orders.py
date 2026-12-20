@@ -125,24 +125,38 @@ def test_successful_purchase_with_sufficient_balance(client: TestClient) -> None
     customer = _create_customer(reseller_id=profile_id)
     plan = _create_plan(default_purchase_price=60, quota=60, duration=30)
     server = _create_server(status="ACTIVE")
-
     token = _login(client, "reseller1@test.local", "ResellerPass123!")["access_token"]
-    headers = {"Authorization": f"Bearer {token}"}
-
-    response = client.post(
-        "/api/v1/reseller/orders",
-        json={"customer_id": str(customer.id), "plan_id": str(plan.id), "server_id": str(server.id), "idempotency_key": "idem-1"},
-        headers=headers,
-    )
-
+    response = client.post("/api/v1/reseller/orders", json={"customer_id": str(customer.id), "plan_id": str(plan.id), "server_id": str(server.id), "idempotency_key": "idem-1"}, headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 200
     assert response.json()["status"] == "COMPLETED"
     assert response.json()["provider_reference"] is not None
-
     wallet_session = SessionLocal()
     wallet = wallet_session.get(Wallet, wallet_id)
     assert wallet.balance == 940
     wallet_session.close()
+
+
+def test_order_rejects_customer_owned_by_another_reseller(client: TestClient) -> None:
+    _create_user(email="admin@test.local", password="AdminPass123!")
+    _, profile_id, _ = _create_reseller(email="reseller1@test.local", password="ResellerPass123!", initial_balance=1000)
+    _, other_profile_id, _ = _create_reseller(email="reseller2@test.local", password="ResellerPass123!", initial_balance=1000)
+    customer = _create_customer(reseller_id=other_profile_id)
+    plan = _create_plan()
+    server = _create_server()
+    token = _login(client, "reseller1@test.local", "ResellerPass123!")["access_token"]
+    response = client.post("/api/v1/reseller/orders", json={"customer_id": str(customer.id), "plan_id": str(plan.id), "server_id": str(server.id), "idempotency_key": f"idem-{uuid4()}"}, headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 400
+
+
+def test_order_rejects_ineligible_server(client: TestClient) -> None:
+    _create_user(email="admin@test.local", password="AdminPass123!")
+    _, profile_id, _ = _create_reseller(email="reseller1@test.local", password="ResellerPass123!", initial_balance=1000)
+    customer = _create_customer(reseller_id=profile_id)
+    plan = _create_plan()
+    server = _create_server(status="DISABLED")
+    token = _login(client, "reseller1@test.local", "ResellerPass123!")["access_token"]
+    response = client.post("/api/v1/reseller/orders", json={"customer_id": str(customer.id), "plan_id": str(plan.id), "server_id": str(server.id), "idempotency_key": f"idem-{uuid4()}"}, headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 400
 
 
 def test_purchase_rejected_insufficient_balance(client: TestClient) -> None:

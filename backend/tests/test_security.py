@@ -1,3 +1,6 @@
+import pytest
+
+from app.core.config import Settings
 from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
 
 
@@ -18,3 +21,13 @@ def test_access_token_roundtrip() -> None:
 
 def test_access_token_invalid() -> None:
     assert decode_access_token("not-a-valid-token") is None
+
+
+def test_production_settings_reject_insecure_defaults() -> None:
+    with pytest.raises(ValueError):
+        Settings(APP_ENV="production", SECRET_KEY="dev-only-secret-key-change-me", ADMIN_SEED_PASSWORD="ChangeMe12345!")
+
+
+def test_production_settings_reject_short_secret() -> None:
+    with pytest.raises(ValueError):
+        Settings(APP_ENV="production", SECRET_KEY="short-secret", ADMIN_SEED_PASSWORD="a-strong-password-123")
