@@ -22,6 +22,7 @@ def credit_wallet(
     description: str = "Admin credit",
 ) -> WalletTransaction:
     """Credit ``amount`` to ``wallet`` and append a CREDIT ledger entry."""
+    wallet = session.query(Wallet).filter(Wallet.id == wallet.id).with_for_update().one()
     if amount <= 0:
         raise InvalidWalletAmountError("Wallet amount must be greater than zero")
 
@@ -55,6 +56,7 @@ def debit_wallet(
 
     Raises ``InsufficientWalletBalanceError`` if balance is insufficient.
     """
+    wallet = session.query(Wallet).filter(Wallet.id == wallet.id).with_for_update().one()
     if amount <= 0:
         raise InvalidWalletAmountError("Wallet amount must be greater than zero")
 
@@ -89,6 +91,7 @@ def refund_wallet(
     description: str = "Purchase refund",
 ) -> WalletTransaction:
     """Refund ``amount`` to ``wallet`` and append a REFUND ledger entry."""
+    wallet = session.query(Wallet).filter(Wallet.id == wallet.id).with_for_update().one()
     if amount <= 0:
         raise InvalidWalletAmountError("Wallet amount must be greater than zero")
 
